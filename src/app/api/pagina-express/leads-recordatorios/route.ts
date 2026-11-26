@@ -34,6 +34,10 @@ export async function GET(request: NextRequest) {
         createdAt: {
           gte: cutoffDate,
         },
+        status: {
+          notIn: ['sin_recordatorios', 'no_contactar', 'cancelado', 'descartado'],
+        },
+        stopReminders: false,
       },
       include: {
         certificate: true,

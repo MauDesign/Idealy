@@ -91,6 +91,7 @@ model ExpressLead {
   redeemedAt            DateTime?
   reminder2SentAt       DateTime?
   reminder5SentAt       DateTime?
+  stopReminders         Boolean             @default(false)
   certificateId         String?             @unique
   certificate           ExpressCertificate? @relation(fields: [certificateId], references: [id])
   createdAt             DateTime            @default(now())
@@ -100,6 +101,7 @@ model ExpressLead {
   @@index([isRedeemed])
   @@index([token])
   @@index([status])
+  @@index([stopReminders])
 }
 
 model ExpressCertificate {

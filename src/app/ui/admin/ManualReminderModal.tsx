@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Bell,
+  BellOff,
   X,
   Send,
   MessageCircle,
@@ -30,6 +31,7 @@ interface ManualReminderModalProps {
     hasDownloadedCert: boolean;
     isRedeemed: boolean;
     status: string;
+    stopReminders?: boolean;
     reminder2SentAt?: string | Date | null;
     reminder5SentAt?: string | Date | null;
   };
@@ -50,6 +52,7 @@ export default function ManualReminderModal({
   // Calcular horas y días transcurridos
   const diffHours = (Date.now() - new Date(lead.createdAt).getTime()) / 3600000;
   const diasTranscurridos = Math.max(1, Math.floor(diffHours / 24) + 1);
+  const isSilenced = Boolean(lead.stopReminders || lead.status === 'sin_recordatorios');
 
   // Etapa sugerida por defecto según el estado del lead
   const initialStage = useMemo<'descarga' | 'agenda' | 'vence'>(() => {
@@ -136,6 +139,7 @@ export default function ManualReminderModal({
           leadId: lead.id,
           tipo: stage,
           customText: messageText,
+          forceSend: true,
         }),
       });
 
@@ -172,10 +176,22 @@ export default function ManualReminderModal({
           setSuccessInfo(null);
           setErrorInfo(null);
         }}
-        title="Enviar recordatorio manual a este cliente"
-        className="btn btn-outline btn-xs font-bold gap-1 rounded-xl hover:bg-primary hover:border-primary text-base-content/80 transition-all shadow-2xs"
+        title={
+          isSilenced
+            ? 'Recordatorios silenciados para este lead. Clic para enviar recordatorio manual como excepción.'
+            : 'Enviar recordatorio manual a este cliente'
+        }
+        className={`btn btn-outline btn-xs font-bold gap-1 rounded-xl transition-all shadow-2xs ${
+          isSilenced
+            ? 'border-rose-400 text-rose-500 hover:bg-rose-500 hover:text-white'
+            : 'hover:bg-primary hover:border-primary text-base-content/80'
+        }`}
       >
-        <Bell className="w-3.5 h-3.5 text-primary" />
+        {isSilenced ? (
+          <BellOff className="w-3.5 h-3.5 text-rose-500" />
+        ) : (
+          <Bell className="w-3.5 h-3.5 text-primary" />
+        )}
         <span>Recordatorio</span>
       </button>
 
@@ -186,8 +202,14 @@ export default function ManualReminderModal({
             {/* Header */}
             <div className="p-5 border-b border-base-200 flex items-center justify-between bg-base-200/40">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary flex items-center justify-center font-bold">
-                  <Bell className="w-5 h-5" />
+                <div
+                  className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold ${
+                    isSilenced
+                      ? 'bg-rose-500/15 text-rose-600'
+                      : 'bg-primary/15 text-primary'
+                  }`}
+                >
+                  {isSilenced ? <BellOff className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -216,6 +238,17 @@ export default function ManualReminderModal({
 
             {/* Body */}
             <div className="p-6 overflow-y-auto space-y-6 flex-1 text-sm">
+              {/* Alerta de recordatorios desactivados */}
+              {isSilenced && (
+                <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold">Recordatorios silenciados para este lead:</span>{' '}
+                    Este lead está marcado con estatus <strong>"Sin Recordatorios"</strong> y está excluido de los envíos automáticos de n8n.
+                    Si envías desde aquí, se procesará como una excepción manual autorizada.
+                  </div>
+                </div>
+              )}
               {/* Resumen de etapa y antigüedad */}
               <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-base-200/50 border border-base-300">
                 <div className="flex items-center gap-2 text-xs">

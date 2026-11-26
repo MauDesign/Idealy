@@ -14,11 +14,13 @@ import {
   Tag,
   FileText,
   Calendar,
+  BellOff,
 } from 'lucide-react';
 import RedeemStatusToggle from '@/app/ui/admin/RedeemStatusToggle';
 import ActivationLinkActions from '@/app/ui/admin/ActivationLinkActions';
 import LeadDetailModal from '@/app/ui/admin/LeadDetailModal';
 import ManualReminderModal from '@/app/ui/admin/ManualReminderModal';
+import LeadStatusSelect from '@/app/ui/admin/LeadStatusSelect';
 
 export const metadata = {
   title: 'Leads Página Express | Admin Idealy',
@@ -61,13 +63,14 @@ export default async function ExpressLeadsAdminPage({
 
     const matchesStatus =
       status === 'all' ||
-      (status === 'cupon_enviado' && (lead.status === 'cupon_enviado' || !lead.status)) ||
-      (status === 'brief_completado' && (lead.status === 'brief_completado' || !!lead.brief)) ||
-      (status === 'cita_agendada' && (lead.status === 'cita_agendada' || !!lead.cita)) ||
+      (status === 'sin_recordatorios' && (lead.status === 'sin_recordatorios' || lead.stopReminders)) ||
+      (status === 'cupon_enviado' && (lead.status === 'cupon_enviado' || !lead.status) && !lead.stopReminders) ||
+      (status === 'brief_completado' && (lead.status === 'brief_completado' || !!lead.brief) && !lead.stopReminders) ||
+      (status === 'cita_agendada' && (lead.status === 'cita_agendada' || !!lead.cita) && !lead.stopReminders) ||
       (status === 'pdf_downloaded' && lead.hasDownloadedPdf) ||
       (status === 'cert_downloaded' && lead.hasDownloadedCert) ||
       (status === 'redeemed' && lead.isRedeemed) ||
-      (status === 'pending' && !lead.hasDownloadedPdf && !lead.hasDownloadedCert && !lead.isRedeemed);
+      (status === 'pending' && !lead.hasDownloadedPdf && !lead.hasDownloadedCert && !lead.isRedeemed && !lead.stopReminders);
 
     return matchesSearch && matchesStatus;
   });
@@ -88,7 +91,15 @@ export default async function ExpressLeadsAdminPage({
     return clean.startsWith('52') ? clean : `52${clean}`;
   };
 
-  const getStatusBadge = (leadStatus?: string | null, hasBrief?: boolean, hasCita?: boolean) => {
+  const getStatusBadge = (leadStatus?: string | null, hasBrief?: boolean, hasCita?: boolean, stopReminders?: boolean) => {
+    if (stopReminders || leadStatus === 'sin_recordatorios') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
+          <BellOff className="w-3 h-3 text-rose-500" />
+          Sin Recordatorios
+        </span>
+      );
+    }
     if (hasCita || leadStatus === 'cita_agendada') {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
@@ -239,6 +250,7 @@ export default async function ExpressLeadsAdminPage({
               className="select select-sm select-bordered rounded-xl text-xs font-medium"
             >
               <option value="all">Todos los estados</option>
+              <option value="sin_recordatorios">🚫 Sin Recordatorios (Silenciado)</option>
               <option value="cupon_enviado">📩 Cupón Enviado</option>
               <option value="brief_completado">📝 Brief Completado</option>
               <option value="cita_agendada">📅 Cita Agendada</option>
@@ -412,7 +424,13 @@ export default async function ExpressLeadsAdminPage({
                       {/* 7. Estado y Brief */}
                       <td className="py-4 px-5">
                         <div className="flex flex-col items-start gap-1.5">
-                          {getStatusBadge(lead.status, !!lead.brief, !!lead.cita)}
+                          <LeadStatusSelect
+                            leadId={lead.id}
+                            initialStatus={lead.status || 'cupon_enviado'}
+                            initialStopReminders={Boolean(lead.stopReminders)}
+                            hasBrief={!!lead.brief}
+                            hasCita={!!lead.cita}
+                          />
                           <LeadDetailModal
                             folioCode={folioDisplay}
                             nombre={lead.nombre}
@@ -470,6 +488,7 @@ export default async function ExpressLeadsAdminPage({
                               hasDownloadedCert: lead.hasDownloadedCert,
                               isRedeemed: lead.isRedeemed,
                               status: lead.status || 'cupon_enviado',
+                              stopReminders: Boolean(lead.stopReminders),
                               reminder2SentAt: lead.reminder2SentAt,
                               reminder5SentAt: lead.reminder5SentAt,
                             }}

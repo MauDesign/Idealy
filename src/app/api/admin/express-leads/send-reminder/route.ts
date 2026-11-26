@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { leadId, tipo, customText } = body;
+    const { leadId, tipo, customText, forceSend } = body;
 
     if (!leadId) {
       return NextResponse.json({ error: 'leadId es requerido' }, { status: 400 });
@@ -24,6 +24,16 @@ export async function POST(request: NextRequest) {
 
     if (!lead) {
       return NextResponse.json({ error: 'Lead no encontrado' }, { status: 404 });
+    }
+
+    if ((lead.status === 'sin_recordatorios' || lead.stopReminders) && !forceSend) {
+      return NextResponse.json(
+        {
+          error: 'Este lead está marcado con estatus "Sin Recordatorios". Para enviarle de forma manual confirma el envío.',
+          isRemindersBlocked: true,
+        },
+        { status: 400 }
+      );
     }
 
     const host = request.headers.get('host') || 'www.idealy.com.mx';
